@@ -68,7 +68,7 @@ Se você editar `data/base_conhecimento.md`, a API percebe sozinha e recria o í
 
 Se o seu computador já tiver uma variável de ambiente `GOOGLE_API_KEY`, ela tem prioridade sobre a chave do `.env`. Nesse caso, apague essa variável ou coloque a mesma chave nela.
 
-**Modelos:** `GEMINI_MODELO` aceita uma lista separada por vírgula, por exemplo `gemini-3.1-flash-lite,gemini-3.8-flash`. O primeiro é o principal. Se ele estiver sobrecarregado ou fora do ar, o atendente tenta o próximo. Cada chamada tem limite de 30 segundos, para o chat nunca ficar travado. Se algum dia o Google desativar um modelo, troque o nome no `.env` (`GEMINI_MODELO` ou `GEMINI_MODELO_EMBEDDING`). Se trocar o modelo de embedding, apague a pasta `data/indice` e rode o passo 5 de novo.
+**Modelos:** `GEMINI_MODELO` aceita uma lista separada por vírgula, por exemplo `gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3.8-flash`. O primeiro é o principal. Se ele estiver sobrecarregado ou fora do ar, o atendente tenta o próximo. Cada chamada tem limite de 30 segundos, para o chat nunca ficar travado. Se algum dia o Google desativar um modelo, troque o nome no `.env` (`GEMINI_MODELO` ou `GEMINI_MODELO_EMBEDDING`). Se trocar o modelo de embedding, apague a pasta `data/indice` e rode o passo 5 de novo.
 
 ## Como rodar
 
@@ -113,7 +113,7 @@ O arquivo `.env`, que tem a chave, **não** vai junto, porque está no `.gitigno
 - **Runtime:** Python 3. **Build Command:** `pip install -r requirements.txt`
 - **Start Command:** `uvicorn api.main:app --host 0.0.0.0 --port $PORT`
 - **Instance Type:** Free
-- **Environment Variables:** `GEMINI_API_KEY` = sua chave e `GEMINI_MODELO` = `gemini-3.1-flash-lite,gemini-3.8-flash`
+- **Environment Variables:** `GEMINI_API_KEY` = sua chave e `GEMINI_MODELO` = `gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3.8-flash`
 - Depois do deploy, abra `https://SEU-SERVICO.onrender.com/saude`. O esperado é `"chat_disponivel": true`.
 
 **3. Tela no Streamlit Community Cloud** (https://share.streamlit.io, entre com a conta do GitHub):

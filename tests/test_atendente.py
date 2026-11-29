@@ -107,3 +107,14 @@ def test_cliente_gemini_tem_limite_de_tempo():
 
     cliente = criar_cliente_gemini(api_key="chave-falsa")
     assert 0 < cliente._api_client._http_options.timeout <= 30000
+
+
+def test_erro_mostra_a_falha_de_cada_modelo(monkeypatch):
+    import pytest
+    from api.atendente import AtendenteIndisponivel, responder
+
+    monkeypatch.setenv("GEMINI_MODELO", "modelo-a,modelo-b")
+    cliente, _ = _cliente_com_modelos({"modelo-a", "modelo-b"})
+    with pytest.raises(AtendenteIndisponivel) as erro:
+        responder("tem hidromassagem?", [], _IndiceFalso(), cliente)
+    assert "modelo-a" in str(erro.value) and "modelo-b" in str(erro.value)

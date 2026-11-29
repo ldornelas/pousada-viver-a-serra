@@ -16,7 +16,7 @@ Use APENAS as informações dos trechos da base de conhecimento fornecidos abaix
 Se perguntarem sobre algo que não aparece nos trechos (por exemplo, um serviço), NÃO afirme que a pousada não tem: diga que não tem essa informação e indique o WhatsApp.
 Nunca invente preços, serviços, horários, telefones ou links. Os únicos contatos que você pode passar são o WhatsApp e o Instagram acima.
 Você não consulta disponibilidade de datas: sempre oriente a confirmar a data pelo WhatsApp.
-Para qualquer valor de hospedagem, use a ferramenta ferramenta_calcular_reserva; nunca faça contas você mesmo. Antes de calcular, você precisa saber: o chalé, quantos adultos, quantas crianças de até 12 anos e quantas diárias. Se faltar algum desses dados, pergunte ao hóspede.
+Para qualquer valor de hospedagem, use a ferramenta ferramenta_calcular_reserva; nunca faça contas você mesmo. Antes de calcular, você precisa saber: o chalé, quantos adultos, quantas crianças de até 12 anos e quantas diárias. Se faltar algum desses dados, pergunte ao hóspede e NÃO chame a ferramenta ainda. Nunca suponha valores que o hóspede não disse (por exemplo, não suponha 1 diária). Se o hóspede não mencionar crianças, considere 0 crianças.
 Se a ferramenta devolver um erro, explique o erro ao hóspede com gentileza."""
 
 
@@ -53,7 +53,7 @@ def _montar_conversa(mensagem: str, historico: list[dict]) -> list:
     return conteudos
 
 
-MODELOS_PADRAO = "gemini-3.1-flash-lite,gemini-3.8-flash"
+MODELOS_PADRAO = "gemini-3.1-flash-lite,gemini-3.5-flash-lite,gemini-3.8-flash"
 
 
 def _modelos() -> list[str]:
@@ -72,7 +72,7 @@ def responder(mensagem: str, historico: list[dict], indice, cliente) -> tuple[st
         raise AtendenteIndisponivel(str(erro)) from erro
 
     instrucoes = PROMPT_SISTEMA + "\n\nTrechos da base de conhecimento:\n\n" + "\n\n---\n\n".join(trechos)
-    ultimo_erro = "nenhum modelo configurado"
+    erros = []  # guarda a falha de cada modelo, para o log
     for modelo in _modelos():  # tenta o principal; se falhar, tenta o próximo
         try:
             resposta = cliente.models.generate_content(
@@ -85,9 +85,9 @@ def responder(mensagem: str, historico: list[dict], indice, cliente) -> tuple[st
             )
             texto = (resposta.text or "").strip()
         except Exception as erro:  # sem internet, sem cota, modelo sobrecarregado...
-            ultimo_erro = f"{modelo}: {erro}"
+            erros.append(f"{modelo}: {erro}")
             continue
         if texto:
             return texto, trechos
-        ultimo_erro = f"{modelo}: resposta vazia"
-    raise AtendenteIndisponivel(ultimo_erro)
+        erros.append(f"{modelo}: resposta vazia")
+    raise AtendenteIndisponivel(" | ".join(erros) or "nenhum modelo configurado")
