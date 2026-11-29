@@ -105,6 +105,14 @@ def gerar_embeddings(textos: list[str], cliente) -> np.ndarray:
     return np.array([e.values for e in resposta.embeddings], dtype="float32")
 
 
+def indice_desatualizado(pasta: Path = PASTA_INDICE, base: Path = CAMINHO_BASE) -> bool:
+    """True se o índice não existe ou se a base foi editada depois que ele foi criado."""
+    arquivo = Path(pasta) / "indice.faiss"
+    if not arquivo.exists() or not (Path(pasta) / "trechos.json").exists():
+        return True
+    return Path(base).stat().st_mtime > arquivo.stat().st_mtime
+
+
 def construir_indice(embed: Callable[[list[str]], np.ndarray]) -> IndiceBase:
     """Lê a base, corta em trechos e cria o índice usando a função `embed`."""
     trechos = dividir_em_trechos(CAMINHO_BASE.read_text(encoding="utf-8"))

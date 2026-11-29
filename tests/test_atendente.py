@@ -40,3 +40,8 @@ def test_perguntar_erro_do_gemini_vira_503():
         app.state.indice = object()  # nunca é usado: o embedding falha antes
         r = c.post("/perguntar", json={"mensagem": "tem hidromassagem?"})
         assert r.status_code == 503
+
+
+def test_testes_nao_ligam_o_gemini_mesmo_com_chave_no_env():
+    with TestClient(app) as c:
+        assert c.get("/saude").json()["chat_disponivel"] is False

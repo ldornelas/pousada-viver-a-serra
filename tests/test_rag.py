@@ -19,3 +19,21 @@ def test_busca_devolve_trecho_mais_parecido(tmp_path):
     indice.salvar(tmp_path)
     carregado = IndiceBase.carregar(tmp_path)
     assert carregado.buscar(np.array([0, 0, 1], dtype="float32"), k=1) == ["sobre trilhas"]
+
+
+def test_indice_desatualizado(tmp_path):
+    import os
+    from api.rag import indice_desatualizado
+
+    base = tmp_path / "base.md"
+    base.write_text("x", encoding="utf-8")
+    pasta = tmp_path / "indice"
+    assert indice_desatualizado(pasta, base)  # índice ainda não existe
+
+    IndiceBase(["a"], np.eye(1, dtype="float32")).salvar(pasta)
+    os.utime(base, (1, 1))  # base mais antiga que o índice
+    assert not indice_desatualizado(pasta, base)
+
+    os.utime(base, None)  # base editada agora
+    os.utime(pasta / "indice.faiss", (1, 1))
+    assert indice_desatualizado(pasta, base)

@@ -64,6 +64,10 @@ A chave é como uma senha que deixa o projeto usar a IA do Google. **Não compar
    ```
    O esperado é ver: `Índice salvo com 9 trechos em data/indice`.
 
+Se você editar `data/base_conhecimento.md`, a API percebe sozinha e recria o índice na próxima vez que for ligada (precisa de internet).
+
+Se o seu computador já tiver uma variável de ambiente `GOOGLE_API_KEY`, ela tem prioridade sobre a chave do `.env`. Nesse caso, apague essa variável ou coloque a mesma chave nela.
+
 Se algum dia o Google desativar o modelo, troque `GEMINI_MODELO` ou `GEMINI_MODELO_EMBEDDING` no `.env` pelo nome atual. Se trocar o modelo de embedding, apague a pasta `data/indice` e rode o passo 5 de novo.
 
 ## Como rodar
@@ -87,7 +91,7 @@ A tela abre em http://localhost:8501
 ```powershell
 pytest
 ```
-São 28 testes. Eles conferem as contas, as rotas da API e a busca, e não precisam de internet.
+São 30 testes. Eles conferem as contas, as rotas da API e a busca, e não precisam de internet.
 
 ## ✅ Checklist antes da apresentação
 

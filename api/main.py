@@ -13,7 +13,13 @@ from pydantic import BaseModel
 
 from api.atendente import AtendenteIndisponivel, responder
 from api.calculadora import WHATSAPP, ErroReserva, calcular_reserva, formatar_reais, resumo_texto
-from api.rag import PASTA_INDICE, IndiceBase, construir_indice, gerar_embeddings
+from api.rag import (
+    PASTA_INDICE,
+    IndiceBase,
+    construir_indice,
+    gerar_embeddings,
+    indice_desatualizado,
+)
 
 log = logging.getLogger("pousada")
 
@@ -35,9 +41,9 @@ def _preparar_chat(app: FastAPI) -> None:
         from google import genai
 
         cliente = genai.Client()
-        if (PASTA_INDICE / "indice.faiss").exists():
+        if not indice_desatualizado():
             indice = IndiceBase.carregar(PASTA_INDICE)
-        else:  # primeira vez: cria o índice (precisa de internet) e salva
+        else:  # primeira vez, ou a base foi editada: recria o índice (precisa de internet)
             indice = construir_indice(lambda textos: gerar_embeddings(textos, cliente))
             indice.salvar(PASTA_INDICE)
         app.state.cliente = cliente
