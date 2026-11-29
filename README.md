@@ -93,6 +93,39 @@ pytest
 ```
 São 33 testes. Eles conferem as contas, as rotas da API e a busca, e não precisam de internet.
 
+## 🌐 Publicar online (Aula 9)
+
+São dois sites gratuitos, seguindo a mesma arquitetura:
+
+```
+Hóspede → Streamlit Community Cloud (tela) → Render (API FastAPI) → Gemini
+```
+
+**1. Código no GitHub.** Crie um repositório vazio em https://github.com/new, sem README e sem .gitignore, e envie o código:
+```powershell
+git remote add origin https://github.com/SEU_USUARIO/pousada-viver-a-serra.git
+git push -u origin main
+```
+O arquivo `.env`, que tem a chave, **não** vai junto, porque está no `.gitignore`.
+
+**2. API no Render** (https://render.com, entre com a conta do GitHub):
+- **New → Web Service**, depois escolha o repositório.
+- **Runtime:** Python 3. **Build Command:** `pip install -r requirements.txt`
+- **Start Command:** `uvicorn api.main:app --host 0.0.0.0 --port $PORT`
+- **Instance Type:** Free
+- **Environment Variables:** `GEMINI_API_KEY` = sua chave e `GEMINI_MODELO` = `gemini-3.1-flash-lite,gemini-3.8-flash`
+- Depois do deploy, abra `https://SEU-SERVICO.onrender.com/saude`. O esperado é `"chat_disponivel": true`.
+
+**3. Tela no Streamlit Community Cloud** (https://share.streamlit.io, entre com a conta do GitHub):
+- **Create app → Deploy a public app from GitHub**, depois escolha o repositório, o branch `main` e o arquivo `app/streamlit_app.py`.
+- Em **Advanced settings**, escolha **Python 3.12** e, em **Secrets**, coloque:
+  ```toml
+  API_URL = "https://SEU-SERVICO.onrender.com"
+  ```
+- Clique em **Deploy**. O link fica no formato `https://algum-nome.streamlit.app`.
+
+⚠️ No plano grátis do Render, a API "dorme" depois de 15 minutos sem uso. A primeira resposta depois disso leva cerca de 1 minuto. **Antes de apresentar, abra o link uma vez para acordar a API.**
+
 ## ✅ Checklist antes da apresentação
 
 - [ ] `.venv` criado e `pip install -r requirements.txt` sem erro

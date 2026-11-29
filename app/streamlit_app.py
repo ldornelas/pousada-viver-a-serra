@@ -10,13 +10,14 @@ import streamlit as st
 from dotenv import load_dotenv
 
 load_dotenv()
-API_URL = os.getenv("API_URL", "http://127.0.0.1:8000")
+API_URL = os.getenv("API_URL", "http://127.0.0.1:8000").rstrip("/")
 WHATSAPP = "https://wa.me/5535999469182"
 INSTAGRAM = "https://www.instagram.com/pousadaviveraserra/"
 MSG_API_FORA = "A API está fora do ar. Abra outro terminal e rode: uvicorn api.main:app --reload"
 
 
-def chamar_api(rota: str, dados: dict, timeout: int = 60):
+# 120 s: online, a API gratuita "dorme" e a primeira chamada pode levar ~1 minuto para acordar.
+def chamar_api(rota: str, dados: dict, timeout: int = 120):
     """Chama a API. Devolve (resposta_json, erro). Só um dos dois vem preenchido."""
     try:
         r = requests.post(f"{API_URL}{rota}", json=dados, timeout=timeout)
@@ -58,7 +59,8 @@ with st.sidebar:
         enviar = st.form_submit_button("Calcular")
     if enviar:
         dados = {"chale": chale, "adultos": int(adultos), "criancas": int(criancas), "diarias": int(diarias)}
-        resultado, erro = chamar_api("/calcular", dados, timeout=10)
+        with st.spinner("Calculando... (a primeira vez pode levar até 1 minuto)"):
+            resultado, erro = chamar_api("/calcular", dados)
         if erro == MSG_API_FORA:
             st.error(erro)
         elif erro:
@@ -83,7 +85,7 @@ if pergunta:
     with st.chat_message("user"):
         st.markdown(pergunta)
     with st.chat_message("assistant"):
-        with st.spinner("Pensando..."):
+        with st.spinner("Pensando... (a primeira resposta pode levar até 1 minuto)"):
             resultado, erro = chamar_api("/perguntar", {"mensagem": pergunta, "historico": historico})
         if erro == MSG_API_FORA:
             st.error(erro)
