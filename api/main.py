@@ -3,12 +3,56 @@
 Rode com:  uvicorn api.main:app --reload
 Documentação interativa em http://localhost:8000/docs
 """
+import logging
+import os
+from contextlib import asynccontextmanager
+
+from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-from api.calculadora import ErroReserva, calcular_reserva, formatar_reais, resumo_texto
+from api.atendente import AtendenteIndisponivel, responder
+from api.calculadora import WHATSAPP, ErroReserva, calcular_reserva, formatar_reais, resumo_texto
+from api.rag import PASTA_INDICE, IndiceBase, construir_indice, gerar_embeddings
 
-app = FastAPI(title="Atendente — Pousada Viver a Serra")
+log = logging.getLogger("pousada")
+
+MENSAGEM_INDISPONIVEL = (
+    "O assistente está indisponível no momento. Use a calculadora ao lado "
+    f"ou fale com a pousada pelo WhatsApp: {WHATSAPP}"
+)
+
+
+def _preparar_chat(app: FastAPI) -> None:
+    """Liga o chat se houver chave do Gemini. Se algo falhar, só o chat fica desligado."""
+    app.state.cliente = None
+    app.state.indice = None
+    load_dotenv()
+    if not os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY") == "coloque_sua_chave_aqui":
+        log.warning("Sem GEMINI_API_KEY no .env: o chat fica desligado; a calculadora funciona.")
+        return
+    try:
+        from google import genai
+
+        cliente = genai.Client()
+        if (PASTA_INDICE / "indice.faiss").exists():
+            indice = IndiceBase.carregar(PASTA_INDICE)
+        else:  # primeira vez: cria o índice (precisa de internet) e salva
+            indice = construir_indice(lambda textos: gerar_embeddings(textos, cliente))
+            indice.salvar(PASTA_INDICE)
+        app.state.cliente = cliente
+        app.state.indice = indice
+    except Exception as erro:
+        log.warning("Não foi possível ligar o chat: %s", erro)
+
+
+@asynccontextmanager
+async def ciclo_de_vida(app: FastAPI):
+    _preparar_chat(app)
+    yield
+
+
+app = FastAPI(title="Atendente — Pousada Viver a Serra", lifespan=ciclo_de_vida)
 
 
 class PedidoCalculo(BaseModel):
@@ -29,10 +73,24 @@ class RespostaCalculo(BaseModel):
     detalhamento: str
 
 
+class PedidoPergunta(BaseModel):
+    mensagem: str
+    historico: list[dict] = []
+
+
+class RespostaPergunta(BaseModel):
+    resposta: str
+    trechos_usados: list[str]
+
+
+def _chat_ligado() -> bool:
+    return getattr(app.state, "cliente", None) is not None and getattr(app.state, "indice", None) is not None
+
+
 @app.get("/saude")
 def saude():
     """Diz se a API está no ar e se o chat (IA) está disponível."""
-    return {"status": "ok", "chat_disponivel": False}
+    return {"status": "ok", "chat_disponivel": _chat_ligado()}
 
 
 @app.post("/calcular", response_model=RespostaCalculo)
@@ -52,3 +110,18 @@ def calcular(pedido: PedidoCalculo):
         saldo_formatado=formatar_reais(r.saldo),
         detalhamento=resumo_texto(r),
     )
+
+
+@app.post("/perguntar", response_model=RespostaPergunta)
+def perguntar(pedido: PedidoPergunta):
+    """Responde dúvidas do hóspede usando a base de conhecimento e o Gemini."""
+    if not _chat_ligado():
+        raise HTTPException(status_code=503, detail=MENSAGEM_INDISPONIVEL)
+    try:
+        resposta, trechos = responder(
+            pedido.mensagem, pedido.historico, app.state.indice, app.state.cliente
+        )
+    except AtendenteIndisponivel as erro:
+        log.warning("Gemini falhou: %s", erro)
+        raise HTTPException(status_code=503, detail=MENSAGEM_INDISPONIVEL)
+    return RespostaPergunta(resposta=resposta, trechos_usados=trechos)
