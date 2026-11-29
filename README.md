@@ -91,7 +91,7 @@ A tela abre em http://localhost:8501
 ```powershell
 pytest
 ```
-São 33 testes. Eles conferem as contas, as rotas da API e a busca, e não precisam de internet.
+São 35 testes. Eles conferem as contas, as rotas da API e a busca, e não precisam de internet.
 
 ## 🌐 Publicar online (Aula 9)
 

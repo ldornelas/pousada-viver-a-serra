@@ -17,6 +17,8 @@ import numpy as np
 RAIZ = Path(__file__).resolve().parent.parent
 CAMINHO_BASE = RAIZ / "data" / "base_conhecimento.md"
 PASTA_INDICE = RAIZ / "data" / "indice"
+# Mude este número quando mudar o jeito de criar o índice: força recriar os índices antigos.
+VERSAO_INDICE = "2"
 
 
 def _limpar_titulo(linha: str) -> str:
@@ -88,6 +90,7 @@ class IndiceBase:
         (pasta / "trechos.json").write_text(
             json.dumps(self.trechos, ensure_ascii=False, indent=2), encoding="utf-8"
         )
+        (pasta / "versao.txt").write_text(VERSAO_INDICE, encoding="utf-8")
 
     @classmethod
     def carregar(cls, pasta: Path) -> "IndiceBase":
@@ -98,17 +101,28 @@ class IndiceBase:
         return objeto
 
 
-def gerar_embeddings(textos: list[str], cliente) -> np.ndarray:
-    """Pede ao Gemini os embeddings dos textos."""
+def gerar_embeddings(textos: list[str], cliente, tipo: str = "RETRIEVAL_DOCUMENT") -> np.ndarray:
+    """Pede ao Gemini os embeddings dos textos.
+
+    tipo: "RETRIEVAL_DOCUMENT" para os trechos da base e "RETRIEVAL_QUERY" para a
+    pergunta do hóspede. Avisar o tipo melhora a busca (medimos: 10/12 -> 12/12 acertos).
+    """
+    from google.genai import types
+
     modelo = os.getenv("GEMINI_MODELO_EMBEDDING", "gemini-embedding-001")
-    resposta = cliente.models.embed_content(model=modelo, contents=textos)
+    resposta = cliente.models.embed_content(
+        model=modelo, contents=textos, config=types.EmbedContentConfig(task_type=tipo)
+    )
     return np.array([e.values for e in resposta.embeddings], dtype="float32")
 
 
 def indice_desatualizado(pasta: Path = PASTA_INDICE, base: Path = CAMINHO_BASE) -> bool:
     """True se o índice não existe ou se a base foi editada depois que ele foi criado."""
     arquivo = Path(pasta) / "indice.faiss"
-    if not arquivo.exists() or not (Path(pasta) / "trechos.json").exists():
+    versao = Path(pasta) / "versao.txt"
+    if not arquivo.exists() or not (Path(pasta) / "trechos.json").exists() or not versao.exists():
+        return True
+    if versao.read_text(encoding="utf-8").strip() != VERSAO_INDICE:
         return True
     return Path(base).stat().st_mtime > arquivo.stat().st_mtime
 

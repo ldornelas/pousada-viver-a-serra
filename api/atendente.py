@@ -66,8 +66,8 @@ def _modelos() -> list[str]:
 def responder(mensagem: str, historico: list[dict], indice, cliente) -> tuple[str, list[str]]:
     """Responde ao hóspede. Devolve (resposta, trechos_usados)."""
     try:
-        vetor = gerar_embeddings([mensagem], cliente)[0]
-        trechos = indice.buscar(vetor, k=4)
+        vetor = gerar_embeddings([mensagem], cliente, tipo="RETRIEVAL_QUERY")[0]
+        trechos = indice.buscar(vetor, k=6)  # a base tem só ~9 trechos
     except Exception as erro:
         raise AtendenteIndisponivel(str(erro)) from erro
 
