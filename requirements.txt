@@ -1,0 +1,11 @@
+fastapi
+uvicorn[standard]
+pydantic>=2
+streamlit
+requests
+google-genai
+faiss-cpu
+numpy
+python-dotenv
+pytest
+httpx
