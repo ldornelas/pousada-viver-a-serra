@@ -21,7 +21,7 @@
 - Toda resposta de cálculo termina com: `Valor estimado; o valor final é confirmado pela pousada. Reserve e confirme a disponibilidade pelo WhatsApp: https://wa.me/5535999469182`
 - WhatsApp: `https://wa.me/5535999469182`. Instagram: `https://www.instagram.com/pousadaviveraserra/`. O atendente nunca escreve outro telefone/link.
 - Disponibilidade de datas está FORA do escopo; o atendente nunca promete disponibilidade.
-- Chave do Gemini só no `.env` (`GEMINI_API_KEY`), nunca commitada. Modelos configuráveis no `.env`: `GEMINI_MODELO=gemini-2.5-flash`, `GEMINI_MODELO_EMBEDDING=gemini-embedding-001` (se algum nome não existir mais no plano gratuito, trocar pelo equivalente atual e anotar no README).
+- Chave do Gemini só no `.env` (`GEMINI_API_KEY`), nunca commitada. Modelos configuráveis no `.env`: `GEMINI_MODELO=gemini-3.8-flash`, `GEMINI_MODELO_EMBEDDING=gemini-embedding-001` (se algum nome não existir mais no plano gratuito, trocar pelo equivalente atual e anotar no README).
 - `/calcular` e a calculadora da barra lateral funcionam sem internet e sem chave.
 
 ## Review Focus
@@ -61,7 +61,7 @@ python -m venv .venv
 
 `requirements.txt`: `fastapi`, `uvicorn[standard]`, `pydantic>=2`, `streamlit`, `requests`, `google-genai`, `faiss-cpu`, `numpy`, `python-dotenv`, `pytest`, `httpx`.
 `.gitignore`: `.venv/`, `.env`, `__pycache__/`, `.pytest_cache/`, `data/indice/`.
-`.env.example`: `GEMINI_API_KEY=coloque_sua_chave_aqui`, `GEMINI_MODELO=gemini-2.5-flash`, `GEMINI_MODELO_EMBEDDING=gemini-embedding-001`, `API_URL=http://localhost:8000`.
+`.env.example`: `GEMINI_API_KEY=coloque_sua_chave_aqui`, `GEMINI_MODELO=gemini-3.8-flash`, `GEMINI_MODELO_EMBEDDING=gemini-embedding-001`, `API_URL=http://localhost:8000`.
 `pyproject.toml`: só `[tool.pytest.ini_options]` com `pythonpath = ["."]` e `testpaths = ["tests"]`.
 
 Run: `pip install -r requirements.txt` → Expected: termina sem erro.

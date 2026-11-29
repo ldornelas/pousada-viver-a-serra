@@ -29,6 +29,19 @@ MENSAGEM_INDISPONIVEL = (
 )
 
 
+def criar_cliente_gemini(api_key: str | None = None):
+    """Cria o cliente do Gemini com limite de 30 s por chamada e no máximo 2 tentativas,
+    para o atendente nunca ficar preso esperando um modelo travado."""
+    from google import genai
+    from google.genai import types
+
+    opcoes = types.HttpOptions(
+        timeout=30000,  # milissegundos
+        retry_options=types.HttpRetryOptions(attempts=2),
+    )
+    return genai.Client(api_key=api_key, http_options=opcoes)
+
+
 def _preparar_chat(app: FastAPI) -> None:
     """Liga o chat se houver chave do Gemini. Se algo falhar, só o chat fica desligado."""
     app.state.cliente = None
@@ -38,9 +51,7 @@ def _preparar_chat(app: FastAPI) -> None:
         log.warning("Sem GEMINI_API_KEY no .env: o chat fica desligado; a calculadora funciona.")
         return
     try:
-        from google import genai
-
-        cliente = genai.Client()
+        cliente = criar_cliente_gemini()
         if not indice_desatualizado():
             indice = IndiceBase.carregar(PASTA_INDICE)
         else:  # primeira vez, ou a base foi editada: recria o índice (precisa de internet)

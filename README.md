@@ -68,7 +68,7 @@ Se você editar `data/base_conhecimento.md`, a API percebe sozinha e recria o í
 
 Se o seu computador já tiver uma variável de ambiente `GOOGLE_API_KEY`, ela tem prioridade sobre a chave do `.env`. Nesse caso, apague essa variável ou coloque a mesma chave nela.
 
-Se algum dia o Google desativar o modelo, troque `GEMINI_MODELO` ou `GEMINI_MODELO_EMBEDDING` no `.env` pelo nome atual. Se trocar o modelo de embedding, apague a pasta `data/indice` e rode o passo 5 de novo.
+**Modelos:** `GEMINI_MODELO` aceita uma lista separada por vírgula, por exemplo `gemini-3.1-flash-lite,gemini-3.8-flash`. O primeiro é o principal. Se ele estiver sobrecarregado ou fora do ar, o atendente tenta o próximo. Cada chamada tem limite de 30 segundos, para o chat nunca ficar travado. Se algum dia o Google desativar um modelo, troque o nome no `.env` (`GEMINI_MODELO` ou `GEMINI_MODELO_EMBEDDING`). Se trocar o modelo de embedding, apague a pasta `data/indice` e rode o passo 5 de novo.
 
 ## Como rodar
 
@@ -91,7 +91,7 @@ A tela abre em http://localhost:8501
 ```powershell
 pytest
 ```
-São 30 testes. Eles conferem as contas, as rotas da API e a busca, e não precisam de internet.
+São 33 testes. Eles conferem as contas, as rotas da API e a busca, e não precisam de internet.
 
 ## ✅ Checklist antes da apresentação
 

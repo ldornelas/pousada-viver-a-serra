@@ -13,6 +13,7 @@ from api.rag import gerar_embeddings
 PROMPT_SISTEMA = """Você é o atendente virtual da Pousada Viver a Serra, em Brazópolis (MG), no km 106 do Caminho da Fé.
 Responda em português, de forma cordial e curta.
 Use APENAS as informações dos trechos da base de conhecimento fornecidos abaixo. Se a resposta não estiver neles, diga que não tem essa informação e indique o WhatsApp https://wa.me/5535999469182 ou o Instagram https://www.instagram.com/pousadaviveraserra/.
+Se perguntarem sobre algo que não aparece nos trechos (por exemplo, um serviço), NÃO afirme que a pousada não tem: diga que não tem essa informação e indique o WhatsApp.
 Nunca invente preços, serviços, horários, telefones ou links. Os únicos contatos que você pode passar são o WhatsApp e o Instagram acima.
 Você não consulta disponibilidade de datas: sempre oriente a confirmar a data pelo WhatsApp.
 Para qualquer valor de hospedagem, use a ferramenta ferramenta_calcular_reserva; nunca faça contas você mesmo. Antes de calcular, você precisa saber: o chalé, quantos adultos, quantas crianças de até 12 anos e quantas diárias. Se faltar algum desses dados, pergunte ao hóspede.
@@ -52,23 +53,41 @@ def _montar_conversa(mensagem: str, historico: list[dict]) -> list:
     return conteudos
 
 
+MODELOS_PADRAO = "gemini-3.1-flash-lite,gemini-3.8-flash"
+
+
+def _modelos() -> list[str]:
+    """Lista de modelos do .env (separados por vírgula). O primeiro é o principal,
+    os outros são reservas, usados se o principal estiver fora do ar ou sobrecarregado."""
+    texto = os.getenv("GEMINI_MODELO") or MODELOS_PADRAO
+    return [m.strip() for m in texto.split(",") if m.strip()]
+
+
 def responder(mensagem: str, historico: list[dict], indice, cliente) -> tuple[str, list[str]]:
     """Responde ao hóspede. Devolve (resposta, trechos_usados)."""
     try:
         vetor = gerar_embeddings([mensagem], cliente)[0]
         trechos = indice.buscar(vetor, k=4)
-        instrucoes = PROMPT_SISTEMA + "\n\nTrechos da base de conhecimento:\n\n" + "\n\n---\n\n".join(trechos)
-        resposta = cliente.models.generate_content(
-            model=os.getenv("GEMINI_MODELO", "gemini-2.5-flash"),
-            contents=_montar_conversa(mensagem, historico),
-            config=types.GenerateContentConfig(
-                system_instruction=instrucoes,
-                tools=[ferramenta_calcular_reserva],  # o SDK roda a função sozinho
-            ),
-        )
-        texto = (resposta.text or "").strip()
-    except Exception as erro:  # qualquer falha do Gemini vira "indisponível"
+    except Exception as erro:
         raise AtendenteIndisponivel(str(erro)) from erro
-    if not texto:
-        raise AtendenteIndisponivel("resposta vazia do Gemini")
-    return texto, trechos
+
+    instrucoes = PROMPT_SISTEMA + "\n\nTrechos da base de conhecimento:\n\n" + "\n\n---\n\n".join(trechos)
+    ultimo_erro = "nenhum modelo configurado"
+    for modelo in _modelos():  # tenta o principal; se falhar, tenta o próximo
+        try:
+            resposta = cliente.models.generate_content(
+                model=modelo,
+                contents=_montar_conversa(mensagem, historico),
+                config=types.GenerateContentConfig(
+                    system_instruction=instrucoes,
+                    tools=[ferramenta_calcular_reserva],  # o SDK roda a função sozinho
+                ),
+            )
+            texto = (resposta.text or "").strip()
+        except Exception as erro:  # sem internet, sem cota, modelo sobrecarregado...
+            ultimo_erro = f"{modelo}: {erro}"
+            continue
+        if texto:
+            return texto, trechos
+        ultimo_erro = f"{modelo}: resposta vazia"
+    raise AtendenteIndisponivel(ultimo_erro)
